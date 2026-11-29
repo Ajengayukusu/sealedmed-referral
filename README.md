@@ -189,6 +189,28 @@ tx `CE923B2B…F9674B`, `kemKeyHash`
 Full per-cycle hashes are recorded in `deployments.testnet.json` under
 `evidenceDeepeningRound2_2026-11-19`.
 
+### Three more cycles — 30 Nov 2026 (third round)
+
+Three further complete referral cycles were logged **to the second
+recipient (doctor2)**, each from a **fresh sender account** prepared
+end-to-end for this round (funded from the clinic account, ML-DSA-87 key
+registered as its first transaction, scoped EVM window opened). Each
+cycle used its own fictional FIKSI-labelled document, its own patient
+ML-DSA-87 consent (verified), the recipient card was verified against
+the chain-registered keys before sealing, the doctor-side open recovered
+the document byte-identical, and the stored receipt was read back and
+matched field by field. **`receiptsCount` is now 13** (independently
+re-read via `eth_call` after the round; receipts 10–12 below).
+
+| Receipt | Sender (EVM) | `logReferral` tx | Block |
+|---|---|---|---|
+| 10 | `0x88F1d8846caAD1724d214783b24ae8Cdf3D6beb8` | `0x9f724a4d725a124d78b861c9c0447d8070220d3ecf6a34495aa6ede1ee2b847a` | 10986379 |
+| 11 | `0x1d060c33210f40E2bd8Bf691a132FDe768B1E5F9` | `0x426afe5bebd0648f1a407210fbaddeda238858516cb2cbffcd545ef13823131e` | 10986386 |
+| 12 | `0x5d8035c7045c7D74e8fEEA387662120445900109` | `0x58e048ba92cc80883246cf348d669308c5f9fd7a4e5d18b184c65b52f3e48c44` | 10986393 |
+
+Full per-cycle hashes are recorded in `deployments.testnet.json` under
+`evidenceDeepeningRound3_2026-11-30`.
+
 ## Run it
 
 ```bash

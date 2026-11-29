@@ -77,7 +77,7 @@
       "usedTxs": "2/3"
     }
   },
-  "receiptsCountTotal": 10,
+  "receiptsCountTotal": 13,
   "evidenceDeepening2026-11-19": {
     "purpose": "Deepen the on-chain footprint: four additional genuine referral cycles through the live registry, each from a different sending clinic account. All documents FICTIONAL and labelled FIKSI in the document itself.",
     "date": "2026-11-19",
@@ -306,5 +306,82 @@
     ],
     "finalReceiptsCount": 10,
     "verification": "Every cycle: consent verifyConsent true, doctor open round-trip byte-identical, stored receipt re-read and matched. Independent eth_call after the round: receiptsCount() = 10, receipts(5..9) all present with the senders above -> doctor2, isActiveRecipient(doctor2) = true."
+  },
+  "evidenceDeepeningRound3_2026-11-30": {
+    "purpose": "Third evidence-deepening round (quality strengthening, 30 Nov 2026): three further genuine referral cycles to the second recipient (doctor2), each from a fresh sender account prepared end-to-end for this round (funded, ML-DSA-87 key registered as its first transaction, scoped EVM window opened).",
+    "date": "2026-11-30",
+    "recipient": "doctor2 (idx13) \u2014 cosmos qor16eqy7j9x5dyqh9j2l3v3ulkjrq050m3xq4jnya, EVM 0xD6404F48A6A3480b964afC591E7ED2181F47ee26",
+    "senderPreparation": [
+      {
+        "index": 14,
+        "cosmos": "qor13rca3prv4tghynfpg7pmyjhgehead04cvzcyv9",
+        "evm": "0x88F1d8846caAD1724d214783b24ae8Cdf3D6beb8",
+        "fundTxHash": "EBB9D7FDA4EA316DBAAD8EFA6278706AD04060131736D42D9FEB17074154C514",
+        "fundAmount": "0.8 QOR from clinic idx0 (hybrid)",
+        "registerPqcTxHash": "09EDF34D71274B2B5A2F0939B48B38DD990F8E6A230B5150770C6BF46193DDA4",
+        "openWindowTxHash": "BAB37F3CED817F561D671A38A8DF3214F85D4CB24D6476BB4E9A148A40682606"
+      },
+      {
+        "index": 15,
+        "cosmos": "qor1r5rqcveppaqw90vt76g6zvhaua5tre0e0ll334",
+        "evm": "0x1d060c33210f40E2bd8Bf691a132FDe768B1E5F9",
+        "fundTxHash": "F146031ACF420C2FEF92EB8A2FA65A7111A1D993C4737328BCDBE86AC9A37155",
+        "fundAmount": "0.8 QOR from clinic idx0 (hybrid)",
+        "registerPqcTxHash": "51B1B7BE58BDDB609A44215727C642181BCC01D79B6D037C9994C651A044237A",
+        "openWindowTxHash": "2994790C1C636CFFDA9CB937AF871F4F7EAFD44E4E1A2AD00C62C242F53927BA"
+      },
+      {
+        "index": 16,
+        "cosmos": "qor1tkqrt3cyt37hf687agu8vcsjq3zeqqgfcl96qm",
+        "evm": "0x5d8035c7045c7D74e8fEEA387662120445900109",
+        "fundTxHash": "9AC0BE027AE53FA26EEE5A8533EF39AE78369349B53C81117D273125A2F643AE",
+        "fundAmount": "0.8 QOR from clinic idx0 (hybrid)",
+        "registerPqcTxHash": "4578313D126C01EE55FCF0A86A3D51C4284FB67464CC9A2106E882E0EBB92F2A",
+        "openWindowTxHash": "65DAD522B63DE586EF5F5487E721122852870B1E4A576A7B6362589F99AF0058"
+      }
+    ],
+    "cycles": [
+      {
+        "receiptId": 10,
+        "senderIndex": 14,
+        "senderCosmos": "qor13rca3prv4tghynfpg7pmyjhgehead04cvzcyv9",
+        "senderEvm": "0x88F1d8846caAD1724d214783b24ae8Cdf3D6beb8",
+        "patientAlias": "PASIEN FIKSI SM-114 \u2014 BUKAN DATA MEDIS ASLI",
+        "envelopeHash": "0x160cc36f078cd0cc6854c1ffcab5792c5b29b20f49552778eee71988562d57af",
+        "docHash": "0x7b3f7ec8b59371e985c9dea4e1095c31671b6f087ba9ab9ea48106c026645bef",
+        "consentIdHash": "0x9ed0b2fed3966b499f8fa04d674ee684329936059dcbd3adec5718fe2094675c",
+        "logReferralTx": "0x9f724a4d725a124d78b861c9c0447d8070220d3ecf6a34495aa6ede1ee2b847a",
+        "evmBlock": 10986379,
+        "txStatus": 1
+      },
+      {
+        "receiptId": 11,
+        "senderIndex": 15,
+        "senderCosmos": "qor1r5rqcveppaqw90vt76g6zvhaua5tre0e0ll334",
+        "senderEvm": "0x1d060c33210f40E2bd8Bf691a132FDe768B1E5F9",
+        "patientAlias": "PASIEN FIKSI SM-115 \u2014 BUKAN DATA MEDIS ASLI",
+        "envelopeHash": "0xfe8f34d3b6f621339ee1f7ec2b69fd46299509b4ce6e373435e6ef99114ba67f",
+        "docHash": "0x456a2117e06db763a6aabca5c969c385540bb8756792ea1861adc1e3b3d6f6f3",
+        "consentIdHash": "0x69a699a2bb10d9cbc7d622965b12c895bc07fe4e548947e8aef6e204e5a41625",
+        "logReferralTx": "0x426afe5bebd0648f1a407210fbaddeda238858516cb2cbffcd545ef13823131e",
+        "evmBlock": 10986386,
+        "txStatus": 1
+      },
+      {
+        "receiptId": 12,
+        "senderIndex": 16,
+        "senderCosmos": "qor1tkqrt3cyt37hf687agu8vcsjq3zeqqgfcl96qm",
+        "senderEvm": "0x5d8035c7045c7D74e8fEEA387662120445900109",
+        "patientAlias": "PASIEN FIKSI SM-116 \u2014 BUKAN DATA MEDIS ASLI",
+        "envelopeHash": "0x55a261efdd25df0e6c0ac539ef0e79c087500a1acc9401328bc14c5152e27cac",
+        "docHash": "0x393126e2f7298138d5c27775b8f0645e45e71b3508ec05e48394198d92852d12",
+        "consentIdHash": "0x7340cad10e572480da41e46f0500706eeac02b2084d6282174012a4787fd3dbc",
+        "logReferralTx": "0x58e048ba92cc80883246cf348d669308c5f9fd7a4e5d18b184c65b52f3e48c44",
+        "evmBlock": 10986393,
+        "txStatus": 1
+      }
+    ],
+    "finalReceiptsCount": 13,
+    "verification": "Every cycle: recipient card verified against the chain-registered keys, consent verifyConsent true, doctor-side open round-trip byte-identical, stored receipt re-read and matched field by field. Independent eth_call after the round: receiptsCount() = 13; receipts(12) sender/recipient/envelopeHash match cycle 3."
   }
 }
