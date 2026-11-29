@@ -6,8 +6,8 @@
 
 **Demo video (≤ 3 min):** https://www.youtube.com/watch?v=bwr5sxa7ELM
 
-> **Rujukan medis & hasil lab yang tetap rahasia selama puluhan tahun — dienkripsi
-> ML-KEM-1024 di browser, terikat ML-DSA-87, dengan receipt hash-only on-chain.**
+> **Medical referrals and lab results that stay secret for decades — encrypted
+> with ML-KEM-1024 in the browser, bound by ML-DSA-87, with hash-only receipts on-chain.**
 > Built for the **QoreChain Developer Fest "Build Before Q-Day"** — **Encrypted Apps** category.
 > Testnet: **QoreChain Diana** (`qorechain-diana`, EVM chain ID 9800) · License: MIT
 > ⚠ All patient data in this repo and demo is **FICTIONAL**. Never input real medical data.
