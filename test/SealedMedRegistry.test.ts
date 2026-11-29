@@ -87,6 +87,61 @@ describe("SealedMedRegistry", function () {
       expect(r.active).to.equal(true);
       expect(r.kemKeyHash).to.equal(H(10));
     });
+
+    it("NEGATIVE: updateRecipient rejects zero hashes", async () => {
+      await registry.connect(doctor).registerRecipient(H(1), H(2));
+      await expect(
+        registry.connect(doctor).updateRecipient(ethers.ZeroHash, H(4)),
+      ).to.be.revertedWithCustomError(registry, "ZeroHash");
+      await expect(
+        registry.connect(doctor).updateRecipient(H(3), ethers.ZeroHash),
+      ).to.be.revertedWithCustomError(registry, "ZeroHash");
+      const r = await registry.recipients(doctor.address);
+      expect(r.kemKeyHash).to.equal(H(1)); // failed updates changed nothing
+    });
+
+    it("NEGATIVE: updateRecipient after revocation is rejected (recovery is re-registration)", async () => {
+      await registry.connect(doctor).registerRecipient(H(1), H(2));
+      await registry.connect(doctor).revokeRecipient();
+      await expect(
+        registry.connect(doctor).updateRecipient(H(3), H(4)),
+      ).to.be.revertedWithCustomError(registry, "RecipientRevokedError");
+    });
+
+    it("NEGATIVE: revoking before ever registering is rejected", async () => {
+      await expect(registry.connect(doctor).revokeRecipient()).to.be.revertedWithCustomError(
+        registry,
+        "NotRegistered",
+      );
+    });
+
+    it("isActiveRecipient is false for an address that never registered", async () => {
+      expect(await registry.isActiveRecipient(stranger.address)).to.equal(false);
+      const r = await registry.recipients(stranger.address);
+      expect(r.registeredAt).to.equal(0);
+      expect(r.active).to.equal(false);
+    });
+
+    it("registeredAt is stamped once at first registration and never moves again", async () => {
+      const tx1 = await registry.connect(doctor).registerRecipient(H(1), H(2));
+      const block1 = await ethers.provider.getBlock(tx1.blockNumber);
+      const first = await registry.recipients(doctor.address);
+      expect(first.registeredAt).to.equal(block1!.timestamp);
+      expect(first.updatedAt).to.equal(block1!.timestamp);
+
+      await ethers.provider.send("evm_increaseTime", [3600]);
+      await registry.connect(doctor).updateRecipient(H(3), H(4));
+      const afterUpdate = await registry.recipients(doctor.address);
+      expect(afterUpdate.registeredAt).to.equal(first.registeredAt);
+      expect(afterUpdate.updatedAt).to.be.greaterThan(first.updatedAt);
+
+      await ethers.provider.send("evm_increaseTime", [3600]);
+      await registry.connect(doctor).revokeRecipient();
+      await registry.connect(doctor).registerRecipient(H(10), H(11));
+      const afterReRegister = await registry.recipients(doctor.address);
+      expect(afterReRegister.registeredAt).to.equal(first.registeredAt);
+      expect(afterReRegister.updatedAt).to.be.greaterThan(afterUpdate.updatedAt);
+    });
   });
 
   describe("referral receipts", function () {
@@ -128,6 +183,41 @@ describe("SealedMedRegistry", function () {
       await expect(
         registry.connect(clinic).logReferral(H(21), H(22), doctor.address, ethers.ZeroHash),
       ).to.be.revertedWithCustomError(registry, "ZeroHash");
+    });
+
+    it("NEGATIVE: zero doc hash is rejected in logReferral", async () => {
+      await expect(
+        registry.connect(clinic).logReferral(H(21), ethers.ZeroHash, doctor.address, H(23)),
+      ).to.be.revertedWithCustomError(registry, "ZeroHash");
+      expect(await registry.receiptsCount()).to.equal(0);
+    });
+
+    it("a registered facility can log a referral to itself", async () => {
+      await expect(registry.connect(doctor).logReferral(H(41), H(42), doctor.address, H(43)))
+        .to.emit(registry, "ReferralLogged")
+        .withArgs(0, doctor.address, doctor.address, H(41), H(42), H(43));
+      const receipt = await registry.receipts(0);
+      expect(receipt.sender).to.equal(doctor.address);
+      expect(receipt.recipient).to.equal(doctor.address);
+    });
+
+    it("receipts for two different recipients keep their own recipient and sender", async () => {
+      await registry.connect(otherDoctor).registerRecipient(H(5), H(6));
+      await registry.connect(clinic).logReferral(H(51), H(52), doctor.address, H(53));
+      await registry.connect(stranger).logReferral(H(61), H(62), otherDoctor.address, H(63));
+      expect(await registry.receiptsCount()).to.equal(2);
+      const first = await registry.receipts(0);
+      expect(first.recipient).to.equal(doctor.address);
+      expect(first.sender).to.equal(clinic.address);
+      const second = await registry.receipts(1);
+      expect(second.recipient).to.equal(otherDoctor.address);
+      expect(second.sender).to.equal(stranger.address);
+      expect(second.consentId).to.equal(H(63));
+    });
+
+    it("NEGATIVE: reading a receipt beyond the end of the array reverts", async () => {
+      await registry.connect(clinic).logReferral(H(21), H(22), doctor.address, H(23));
+      await expect(registry.receipts(1)).to.be.reverted;
     });
 
     it("append-only: receipts accumulate and earlier receipts never change", async () => {

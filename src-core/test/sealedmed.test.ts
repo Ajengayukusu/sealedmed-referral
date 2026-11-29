@@ -11,9 +11,11 @@ import {
   envelopeFromText,
   facilityIdentityFromSeed,
   kemKeyCommitment,
+  newConsentId,
   openReferral,
   openRecipient,
   sealReferral,
+  sha256Hex,
   signConsent,
   verifyConsent,
   type ReferralDocument,
@@ -246,5 +248,144 @@ describe("SealedMed core crypto (real @qorechain/qoreseal + @qorechain/pqc)", ()
   it("the purpose and chain constants are the production binding values", () => {
     assert.equal(PURPOSE, "sealedmed-referral");
     assert.equal(CHAIN_ID, "qorechain-diana");
+  });
+
+  it("sha256Hex matches the published SHA-256 vectors and treats strings as UTF-8 bytes", () => {
+    // FIPS 180-4 example vectors.
+    assert.equal(
+      sha256Hex(""),
+      "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    );
+    assert.equal(
+      sha256Hex("abc"),
+      "0xba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+    assert.equal(sha256Hex(new TextEncoder().encode("abc")), sha256Hex("abc"));
+  });
+
+  it("consent ids are RFC 4122 v4 UUIDs and never repeat", () => {
+    const ids = new Set(Array.from({ length: 64 }, () => newConsentId()));
+    assert.equal(ids.size, 64);
+    for (const id of ids) {
+      assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    }
+  });
+
+  it("sealing is randomised but the document commitment is stable", () => {
+    const { verified } = setup();
+    const a = sealReferral({ doc: DOC, to: verified });
+    const b = sealReferral({ doc: DOC, to: verified });
+    assert.notEqual(a.envelopeText, b.envelopeText); // fresh KEM encapsulation + nonce
+    assert.notEqual(a.envelopeHash, b.envelopeHash);
+    assert.equal(a.docHash, b.docHash); // same document, same commitment
+    const changed = sealReferral({ doc: { ...DOC, reason: "Alasan lain (fiktif)." }, to: verified });
+    assert.notEqual(changed.docHash, a.docHash);
+  });
+
+  it("patient keys are deterministic per seed and distinct across seeds", () => {
+    const a = createPatientKey(new Uint8Array(32).fill(21));
+    const b = createPatientKey(new Uint8Array(32).fill(21));
+    const c = createPatientKey(new Uint8Array(32).fill(22));
+    assert.deepEqual(a.publicKey, b.publicKey);
+    assert.notDeepEqual(a.publicKey, c.publicKey);
+    assert.equal(a.publicKey.length, 2592); // ML-DSA-87
+  });
+
+  it("consent validity window is inclusive at both ends and shut outside it", () => {
+    const { clinic, doctor, verified } = setup();
+    const sealed = sealReferral({ doc: DOC, to: verified });
+    const patientKey = createPatientKey(new Uint8Array(32).fill(31));
+    const consent = signConsent({
+      patientKey,
+      patientAddress: "qor1patientfictional000000000000000000000",
+      senderAddress: clinic.address,
+      recipientAddress: doctor.address,
+      docHash: sealed.docHash,
+      envelopeHash: sealed.envelopeHash,
+      ttlSeconds: 600,
+      nowSeconds: 1_800_000_000,
+    });
+    const expected = {
+      docHash: sealed.docHash,
+      envelopeHash: sealed.envelopeHash,
+      senderAddress: clinic.address,
+      recipientAddress: doctor.address,
+    };
+    assert.equal(consent.issuedAt, 1_800_000_000);
+    assert.equal(consent.expiresAt, 1_800_000_600);
+    assert.equal(verifyConsent(consent, expected, 1_800_000_000), true); // first valid second
+    assert.equal(verifyConsent(consent, expected, 1_800_000_600), true); // last valid second
+    assert.equal(verifyConsent(consent, expected, 1_799_999_999), false); // not yet issued
+    assert.equal(verifyConsent(consent, expected, 1_800_000_601), false); // expired
+  });
+
+  it("NEGATIVE: consent is bound to the envelope and to both parties, not just the document", () => {
+    const { clinic, doctor, verified } = setup();
+    const sealed = sealReferral({ doc: DOC, to: verified });
+    const patientKey = createPatientKey(new Uint8Array(32).fill(32));
+    const consent = signConsent({
+      patientKey,
+      patientAddress: "qor1patientfictional000000000000000000000",
+      senderAddress: clinic.address,
+      recipientAddress: doctor.address,
+      docHash: sealed.docHash,
+      envelopeHash: sealed.envelopeHash,
+      nowSeconds: 1_800_000_000,
+    });
+    const expected = {
+      docHash: sealed.docHash,
+      envelopeHash: sealed.envelopeHash,
+      senderAddress: clinic.address,
+      recipientAddress: doctor.address,
+    };
+    const at = 1_800_000_100;
+    assert.equal(verifyConsent(consent, { ...expected, envelopeHash: "0x" + "11".repeat(32) }, at), false);
+    assert.equal(verifyConsent(consent, { ...expected, senderAddress: doctor.address }, at), false);
+    assert.equal(verifyConsent(consent, { ...expected, recipientAddress: clinic.address }, at), false);
+  });
+
+  it("NEGATIVE: verifyConsent returns false (never throws) on malformed consent material", () => {
+    const { clinic, doctor, verified } = setup();
+    const sealed = sealReferral({ doc: DOC, to: verified });
+    const patientKey = createPatientKey(new Uint8Array(32).fill(33));
+    const consent = signConsent({
+      patientKey,
+      patientAddress: "qor1patientfictional000000000000000000000",
+      senderAddress: clinic.address,
+      recipientAddress: doctor.address,
+      docHash: sealed.docHash,
+      envelopeHash: sealed.envelopeHash,
+      nowSeconds: 1_800_000_000,
+    });
+    const expected = {
+      docHash: sealed.docHash,
+      envelopeHash: sealed.envelopeHash,
+      senderAddress: clinic.address,
+      recipientAddress: doctor.address,
+    };
+    const at = 1_800_000_100;
+    assert.equal(verifyConsent({ ...consent, signature: "zz" }, expected, at), false);
+    assert.equal(verifyConsent({ ...consent, signature: consent.signature.slice(0, 100) }, expected, at), false);
+    assert.equal(verifyConsent({ ...consent, publicKey: "00ff" }, expected, at), false);
+  });
+
+  it("buildReceipt binds the verified recipient and hashes the consent id", () => {
+    const { clinic, doctor, verified } = setup();
+    const sealed = sealReferral({ doc: DOC, to: verified });
+    const patientKey = createPatientKey(new Uint8Array(32).fill(34));
+    const consent = signConsent({
+      patientKey,
+      patientAddress: "qor1patientfictional000000000000000000000",
+      senderAddress: clinic.address,
+      recipientAddress: doctor.address,
+      docHash: sealed.docHash,
+      envelopeHash: sealed.envelopeHash,
+      nowSeconds: 1_800_000_000,
+    });
+    const receipt = buildReceipt({ senderAddress: clinic.address, verified, sealed, consent });
+    assert.equal(receipt.senderAddress, clinic.address);
+    assert.equal(receipt.recipientAddress, doctor.address);
+    assert.equal(receipt.docHash, sealed.docHash);
+    assert.equal(receipt.consentIdHash, sha256Hex(consent.consentId));
   });
 });

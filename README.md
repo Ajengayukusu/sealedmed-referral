@@ -28,10 +28,10 @@
    ML-KEM-1024 + X25519, AES-256-GCM). The patient consents with an
    **ML-DSA-87 signature**. The chain stores only **hashes and a receipt** —
    never plaintext, never the envelope payload, never a private key.
-3. **Proof it works (60 s).** Run the two test suites — **15 crypto tests**
+3. **Proof it works (60 s).** Run the two test suites — **23 crypto tests**
    against the *real* `@qorechain/qoreseal` / `@qorechain/pqc` packages
    (roundtrip + wrong key, wrong purpose, wrong chain, tampered envelope,
-   forged card, forged/expired consent) and **12 contract tests**:
+   forged card, forged/expired consent) and **21 contract tests**:
    ```bash
    npm install && npm test
    ```
@@ -192,9 +192,9 @@ Full per-cycle hashes are recorded in `deployments.testnet.json` under
 ## Run it
 
 ```bash
-# crypto core + contracts (27 tests total)
+# crypto core + contracts (44 tests total)
 npm install
-npm test            # hardhat (12) + node:test crypto suite (15)
+npm test            # hardhat (21) + node:test crypto suite (23)
 npm run test:core   # crypto only
 
 # frontend demo (local, no chain needed)
